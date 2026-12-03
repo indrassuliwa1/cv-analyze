@@ -21,12 +21,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   return (
-    <html lang="id" className={`${inter.variable} ${jetbrainsMono.variable} dark h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans bg-[#090a0f] text-[#f1f1f6] selection:bg-[#9d4dfb] selection:text-white">
+    <html lang="id" className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col font-sans bg-[#f7f9fc] text-slate-900 selection:bg-blue-100 selection:text-blue-800">
         {children}
       </body>
     </html>

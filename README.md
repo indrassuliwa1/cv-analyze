@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CV Analyze
 
-## Getting Started
+Platform analisis CV berbasis AI (Gemini) dengan tema cyberpunk. Menghitung estimasi skor ATS, menemukan kekuatan, missing keywords, saran perbaikan, dan rekomendasi posisi pekerjaan.
 
-First, run the development server:
+## Fitur
+
+- Upload CV **PDF / DOCX / TXT** (maksimal 5 MB) — teks diekstrak di server.
+- Tempel teks CV secara manual.
+- Analisis kecocokan dengan deskripsi lowongan target.
+- Laporan ATS: skor, ringkasan, strengths, missing keywords, suggestions, rekomendasi peran.
+- Komentar pengunjung (Supabase) dengan rate limit.
+
+## Menjalankan
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Konfigurasi
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Salin `.env.example` menjadi `.env.local`, lalu isi:
 
-## Learn More
+| Variabel | Keterangan |
+| --- | --- |
+| `GEMINI_API_KEY` | **Wajib.** API key dari [Google AI Studio](https://aistudio.google.com/apikey). |
+| `GEMINI_MODEL` | Opsional. Default `gemini-3.6-flash`. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Base URL project Supabase **tanpa** `/rest/v1`. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon/publishable key Supabase. |
 
-To learn more about Next.js, take a look at the following resources:
+Tanpa `GEMINI_API_KEY`, endpoint analisis akan mengembalikan pesan konfigurasi yang jelas (tidak ada hasil palsu).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Tabel Supabase
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Fitur komentar membutuhkan tabel `visitor_comments`:
 
-## Deploy on Vercel
+```sql
+create table public.visitor_comments (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null check (char_length(name) <= 60),
+  comment text not null check (char_length(comment) <= 500)
+);
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+alter table public.visitor_comments enable row level security;
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+create policy "Public can read comments"
+  on public.visitor_comments for select using (true);
+
+create policy "Public can insert comments"
+  on public.visitor_comments for insert with check (true);
+```
+
+Jika Supabase tidak dikonfigurasi/tidak dapat dihubungi, bagian komentar memakai contoh statis dan pengiriman komentar menampilkan pesan error.
+
+## Catatan Teknis
+
+- Ekstraksi PDF memakai `unpdf`, DOCX memakai `mammoth` (Node.js runtime).
+- Batas: CV 40.000 karakter, deskripsi lowongan 8.000 karakter.
+- Rate limit in-memory: analisis 10×/10 menit, komentar 5×/menit per IP. Untuk deployment multi-instance, ganti dengan Redis/Upstash.
+- `npm run build` dan `npm run lint` sudah bersih.
